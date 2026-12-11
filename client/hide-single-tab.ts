@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 interface PageElement {
   getAttribute(name: string): string | null;
   querySelectorAll(selector: string): ArrayLike<PageElement>;
-  readonly style: { display: string };
+  readonly style: Record<CollapsedProperty, string>;
 }
 
 interface PageObserver {
@@ -22,6 +22,21 @@ declare const window: {
 };
 
 declare const MutationObserver: new (callback: () => void) => PageObserver;
+
+type CollapsedProperty = "height" | "minHeight" | "overflow" | "borderBottomWidth";
+
+const COLLAPSED: Record<CollapsedProperty, string> = {
+  height: "0px",
+  minHeight: "0px",
+  overflow: "hidden",
+  borderBottomWidth: "0px",
+};
+
+function setCollapsed(row: PageElement, collapsed: boolean) {
+  for (const property of Object.keys(COLLAPSED) as CollapsedProperty[]) {
+    row.style[property] = collapsed ? COLLAPSED[property] : "";
+  }
+}
 
 const TAB_ROW = '[data-testid="workspace-tabs-row"]';
 const TAB_PREFIX = "workspace-tab-";
@@ -49,10 +64,10 @@ export function hideSingleTabBar(): () => void {
     for (const row of hidden) if (!rows.includes(row)) hidden.delete(row);
     for (const row of rows) {
       if (tabCount(row) <= 1) {
-        row.style.display = "none";
+        setCollapsed(row, true);
         hidden.add(row);
       } else if (hidden.delete(row)) {
-        row.style.display = "";
+        setCollapsed(row, false);
       }
     }
   };
@@ -68,7 +83,7 @@ export function hideSingleTabBar(): () => void {
   return () => {
     observer.disconnect();
     if (frame !== null) window.cancelAnimationFrame(frame);
-    for (const row of hidden) row.style.display = "";
+    for (const row of hidden) setCollapsed(row, false);
     hidden.clear();
   };
 }
