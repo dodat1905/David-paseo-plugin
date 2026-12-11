@@ -1,4 +1,4 @@
-David's Paseo plugin lets you choose how each Claude Code agent signs in, and keeps the cursor in the message input. It joins two features: Claude sign-in per agent, and a composer that keeps the cursor.
+David's Paseo plugin lets you choose how each Claude Code agent signs in, and keeps the cursor in the message input. It joins three features: Claude sign-in per agent, a composer that keeps the cursor, and a tab bar that hides while a pane has one tab.
 
 ## Claude sign-in per agent
 
@@ -36,3 +36,9 @@ The plugin keeps the cursor in the agent message input, like a terminal agent CL
 When you type a letter while no text field, terminal or editor has focus, the plugin moves the cursor to the message input and the letter lands there. When you click an empty part of the app, the cursor goes back to the message input. A click that selects text, a click on a button, and any open dialog or menu keep the focus where it is. Cmd+V (Ctrl+V on Windows and Linux) pastes into the message input when no text field has focus. The `?` and Space keys keep their Paseo shortcut meaning.
 
 Composer focus works on desktop and web only. On iOS and Android it does nothing.
+
+## Single tab, no tab bar
+
+While a pane holds one tab, its tab bar hides, so the conversation starts at the top. The bar comes back as soon as the pane has a second tab. Open a new tab with Cmd+T (Ctrl+T on Windows and Linux) or the Command Center.
+
+The tab bar hides on desktop and web only. On iOS and Android it stays.

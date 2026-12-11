@@ -4,6 +4,7 @@ A Paseo plugin for Claude Code agents:
 
 - `/token`, `/login` and `/restart` choose how each Claude agent signs in, with Factopia tokens that refresh.
 - The cursor stays in the message input when you type or click an empty part of the app.
+- A pane's tab bar hides while it holds a single tab.
 
 See [OVERVIEW.md](OVERVIEW.md).
 
