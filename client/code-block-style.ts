@@ -75,7 +75,7 @@ ${BLOCK}[data-paseo-markdown-language]::before {
 ${BLOCK} > ${CODE} {
   display: block !important;
   font-family: ${MONO} !important;
-  font-size: 14px !important;
+  font-size: 13px !important;
   line-height: 19px !important;
   white-space: pre !important;
   overflow-x: auto !important;

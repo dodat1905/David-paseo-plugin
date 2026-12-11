@@ -1,16 +1,18 @@
 import {
   execCommand,
   type PluginHandlerContext,
-  type PluginLifecycleEvents,
+  type PluginHookPayload,
   type PluginSessionOpenRequest,
 } from "@getpaseo/plugin/server";
 import { existsSync } from "node:fs";
-import { notice } from "../shared/claude-auth";
+import { accountKey, chosenAccount, cliAccount, notice, pastedAccount } from "../shared/claude-auth";
 import { defaultFactopiaUrl, findUser, freshToken, listUsers, shortName } from "./factopia";
 import {
   type AgentToken,
+  defaultAccount,
   factopiaAgents,
   forgetToken,
+  saveDefaultAccount,
   saveFactopiaSettings,
   saveToken,
   tokenFor,
@@ -43,11 +45,24 @@ async function tell(paseo: PaseoApi, agentId: string, message: string) {
   });
 }
 
-async function restartAgent(agentId: string) {
-  await execCommand(paseoCli(), ["agent", "reload", agentId], { timeout: 120_000 });
+async function restartAgent(agentId: string, paseo: PaseoApi) {
+  await paseo.agents.ref(agentId).reload();
 }
 
-async function cliAccount(): Promise<string | null> {
+function accountOf(record: AgentToken | undefined) {
+  if (!record) return cliAccount;
+  return record.factopiaUserId === undefined ? pastedAccount : `factopia:${record.factopiaUserId}`;
+}
+
+function markAccount(agentId: string, account: string, paseo: PaseoApi) {
+  return paseo.agents.ref(agentId).setMetadata({ [accountKey]: account });
+}
+
+function logFailure(what: string) {
+  return (error: unknown) => console.error(`claude-auth: ${what}: ${(error as Error).message}`);
+}
+
+async function cliAccountName(): Promise<string | null> {
   try {
     const { stdout } = await execCommand(loginShell, ["-lc", "claude auth status --json"], {
       timeout: 30_000,
@@ -84,23 +99,73 @@ async function currentToken(agentId: string, refresh: boolean) {
   }
 }
 
-export async function inheritParentToken(request: PluginSessionOpenRequest) {
-  if (request.reason !== "create" || !request.provider.startsWith("claude")) return;
+async function inheritParentToken(request: PluginSessionOpenRequest) {
   const parentId = request.labels[parentAgentLabel];
-  if (!parentId || (await tokenFor(request.agentId))) return;
+  if (!parentId) return false;
   const parent = await tokenFor(parentId);
   if (parent) await saveToken(request.agentId, parent);
+  return true;
 }
 
-export async function withSavedToken(agentId: string, env: Record<string, string>, refresh: boolean) {
-  const token = await currentToken(agentId, refresh);
-  return token ? { ...env, CLAUDE_CODE_OAUTH_TOKEN: token } : undefined;
+async function applyAccount(agentId: string, account: string) {
+  if (account === pastedAccount || account === accountOf(await tokenFor(agentId))) return;
+  if (account === cliAccount) return forgetToken(agentId);
+  const userId = Number(account.replace(/^factopia:/, ""));
+  if (!Number.isInteger(userId)) throw new Error(`unknown account ${account}`);
+  await saveToken(agentId, await fetchFactopiaRecord(userId));
+}
+
+export async function prepareOpen(request: PluginSessionOpenRequest, paseo: PaseoApi) {
+  if (!request.provider.startsWith("claude")) return undefined;
+  const chosen = chosenAccount(request.metadata);
+  const isNew = request.reason === "create" && !(await tokenFor(request.agentId));
+  const account = chosen ?? (isNew && !(await inheritParentToken(request)) ? await defaultAccount() : undefined);
+  if (account) await applyAccount(request.agentId, account).catch(logFailure(`switching agent ${request.agentId}`));
+  const current = accountOf(await tokenFor(request.agentId));
+  if (current !== chosen) void markAccount(request.agentId, current, paseo).catch(logFailure("saving the account"));
+  const token = await currentToken(request.agentId, request.purpose === "interactive");
+  return token ? { ...request, env: { ...request.env, CLAUDE_CODE_OAUTH_TOKEN: token } } : undefined;
+}
+
+export async function listAccounts() {
+  const accounts = [{ value: cliAccount, label: "CLI login", description: (await cliAccountName()) ?? "Not signed in" }];
+  let problem: string | undefined;
+  try {
+    for (const user of await listUsers()) {
+      const expiry = user.token_expires_at ? `expires ${new Date(user.token_expires_at).toLocaleString()}` : "";
+      accounts.push({
+        value: `factopia:${user.id}`,
+        label: shortName(user),
+        description: user.refreshable ? `Factopia${expiry ? `, ${expiry}` : ""}` : "Factopia, no auto-refresh",
+      });
+    }
+  } catch (error) {
+    problem = (error as Error).message;
+  }
+  return { defaultAccount: await defaultAccount(), accounts, problem };
+}
+
+export async function chooseAccount(account: string, forNewChats: boolean, paseo: PaseoApi) {
+  if (forNewChats) {
+    await saveDefaultAccount(account);
+    return {};
+  }
+  const { entries } = await paseo.agents.list({ scope: "active" });
+  for (const { agent } of entries) {
+    if (!agent.provider.startsWith("claude")) continue;
+    const chosen = chosenAccount(agent.metadata);
+    if (!chosen || chosen === accountOf(await tokenFor(agent.id))) continue;
+    await restartAgent(agent.id, paseo);
+    const record = await tokenFor(agent.id);
+    await tell(paseo, agent.id, record ? `restarted with ${describe(record)}.` : "restarted on your Claude CLI login.");
+  }
+  return {};
 }
 
 async function showStatus(agentId: string, paseo: PaseoApi) {
   const record = await tokenFor(agentId);
   if (record) return tell(paseo, agentId, `this agent uses ${describe(record)}.`);
-  const account = await cliAccount();
+  const account = await cliAccountName();
   await tell(
     paseo,
     agentId,
@@ -127,13 +192,15 @@ async function saveFactopiaKey(agentId: string, mcpToken: string, paseo: PaseoAp
 
 async function useToken(agentId: string, record: AgentToken, paseo: PaseoApi) {
   await saveToken(agentId, record);
-  await restartAgent(agentId);
+  await markAccount(agentId, accountOf(record), paseo);
+  await restartAgent(agentId, paseo);
   await tell(paseo, agentId, `restarted with ${describe(record)}.`);
 }
 
 async function useCliLogin(agentId: string, paseo: PaseoApi) {
   await forgetToken(agentId);
-  await restartAgent(agentId);
+  await markAccount(agentId, cliAccount, paseo);
+  await restartAgent(agentId, paseo);
   await tell(paseo, agentId, "token cleared. Restarted on your Claude CLI login.");
 }
 
@@ -149,13 +216,14 @@ export async function runTokenCommand(agentId: string, args: string, paseo: Pase
 }
 
 export async function restart(agentId: string, paseo: PaseoApi) {
-  await restartAgent(agentId);
+  await restartAgent(agentId, paseo);
   await tell(paseo, agentId, "agent restarted.");
   return {};
 }
 
 export async function login(agentId: string, workspaceId: string, paseo: PaseoApi) {
   await forgetToken(agentId);
+  await markAccount(agentId, cliAccount, paseo);
   const script = [
     `claude auth login && ${quoted(paseoCli())} agent reload ${quoted(agentId)} && echo 'Signed in. The agent restarted on your Claude CLI login.'`,
     "printf '\\nPress Enter to close. '",
@@ -194,7 +262,7 @@ async function recentTimeline(agentId: string, paseo: PaseoApi) {
 }
 
 export async function recoverFromAuthFailure(
-  { agent, outcome }: PluginLifecycleEvents["agent.turn_ended"],
+  { agent, outcome }: PluginHookPayload<"agent.turn.after">,
   paseo: PaseoApi,
 ) {
   const record = await tokenFor(agent.id);

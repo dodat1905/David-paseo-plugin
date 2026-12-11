@@ -1,13 +1,14 @@
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
-import { loginRpc, restartRpc, tokenRpc } from "../shared/claude-auth";
+import { accountsRpc, chooseRpc, loginRpc, restartRpc, tokenRpc } from "../shared/claude-auth";
 import {
-  inheritParentToken,
+  chooseAccount,
+  listAccounts,
   login,
   recoverFromAuthFailure,
   refreshIdleFactopiaAgents,
+  prepareOpen,
   restart,
   runTokenCommand,
-  withSavedToken,
 } from "./agent-auth";
 import { syncShellTokens } from "./token-store";
 
@@ -18,16 +19,16 @@ export function contributeClaudeAuth(server: PluginServerContext) {
   let refreshing = false;
   void syncShellTokens().catch((error) => console.error(`claude-auth: shell token sync failed: ${error.message}`));
 
-  server.before("agent.session_open", async ({ request }, context) => {
+  server.addHook("agent.open.before", async ({ request }, context) => {
     paseo = context.paseo;
-    await inheritParentToken(request);
-    const env = await withSavedToken(request.agentId, request.env, request.purpose === "interactive");
-    return env ? { ...request, env } : undefined;
+    return prepareOpen(request, context.paseo);
   });
-  server.on("agent.turn_ended", (event, context) => {
+  server.addHook("agent.turn.after", async (event, context) => {
     paseo = context.paseo;
-    return recoverFromAuthFailure(event, context.paseo);
+    await recoverFromAuthFailure(event, context.paseo);
   });
+  server.handle(accountsRpc, () => listAccounts());
+  server.handle(chooseRpc, ({ account, forNewChats }, context) => chooseAccount(account, forNewChats, context.paseo));
   server.handle(tokenRpc, ({ agentId, args }, context) => {
     paseo = context.paseo;
     return runTokenCommand(agentId, args, context.paseo);

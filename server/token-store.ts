@@ -17,6 +17,7 @@ export interface FactopiaSettings {
 const storeDirectory = join(process.env.PASEO_HOME ?? join(homedir(), ".paseo"), "claude-auth");
 const tokensPath = join(storeDirectory, "tokens.json");
 const factopiaPath = join(storeDirectory, "factopia.json");
+const defaultsPath = join(storeDirectory, "defaults.json");
 const shellTokenDirectory = join(storeDirectory, "agents");
 const agentIdPattern = /^[A-Za-z0-9_-]+$/;
 
@@ -84,4 +85,12 @@ export async function factopiaSettings(): Promise<FactopiaSettings | null> {
 
 export async function saveFactopiaSettings(settings: FactopiaSettings) {
   await writeJson(factopiaPath, settings);
+}
+
+export async function defaultAccount() {
+  return (await readJson<{ account?: string }>(defaultsPath, {})).account ?? "cli";
+}
+
+export async function saveDefaultAccount(account: string) {
+  await writeJson(defaultsPath, { account });
 }

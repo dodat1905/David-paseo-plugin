@@ -1,10 +1,12 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { loginRpc, notice, restartRpc, tokenRpc } from "../shared/claude-auth";
+import { AccountChooser } from "./account-chooser";
 import { Notice } from "./claude-auth-notice";
 
 export function contributeClaudeAuth(client: PluginClientContext) {
   const removers = [
     client.addTimelineRenderer({ ...notice, Component: Notice }),
+    client.addComposerItem({ id: "claude-account", Component: AccountChooser }),
     client.addSlashCommand({
       name: "token",
       description: "Run this agent on a Factopia user's Claude token, a pasted token, or clear it",

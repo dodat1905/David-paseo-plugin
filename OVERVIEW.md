@@ -29,11 +29,6 @@ Every command that the agent runs can then read the token.
 
 Tokens and the Factopia MCP token stay on the daemon machine in `~/.paseo/claude-auth/`, readable only by your user. The plugin shows only the last four characters of a token. A restart interrupts a turn in progress. An agent that another agent creates, for example with the Paseo `create_agent` tool, starts on its parent's token. After that it keeps its own copy, so `/token` on the parent does not change it. Set `FACTOPIA_URL` in the daemon environment to use another Factopia server.
 
-## Background pill
-
-A Background pill in the composer of each Claude agent shows how many background commands are running. It shows only while at least one command runs. Press it to see the running and finished background commands of the session. Tap a command to see its full text, status, output size and the end of its output.
-
-The daemon side reads the Claude Code session transcript under `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) and the task output files that the transcript names. It reads only output files that the agent's own transcript names, and it sends nothing off the machine. It works only for Claude agents, and a background command shows as lost when its agent closes before the command reports an end.
 
 ## Composer focus
 

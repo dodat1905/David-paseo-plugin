@@ -27,3 +27,26 @@ export const notice = {
   version: 1,
   schema: z.object({ message: z.string() }),
 };
+
+export const accountKey = "claude-auth.account";
+export const cliAccount = "cli";
+export const pastedAccount = "token";
+
+export function chosenAccount(metadata: Readonly<Record<string, unknown>> | null | undefined) {
+  const value = metadata?.[accountKey];
+  return typeof value === "string" ? value : undefined;
+}
+
+const account = z.object({ value: z.string(), label: z.string(), description: z.string().optional() });
+
+export const accountsRpc = defineRpc({
+  name: "claude-auth.accounts",
+  input: z.object({}),
+  output: z.object({ defaultAccount: z.string(), accounts: z.array(account), problem: z.string().optional() }),
+});
+
+export const chooseRpc = defineRpc({
+  name: "claude-auth.choose",
+  input: z.object({ account: z.string(), forNewChats: z.boolean() }),
+  output: done,
+});
