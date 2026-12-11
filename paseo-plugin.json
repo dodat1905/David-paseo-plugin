@@ -3,6 +3,6 @@
   "name": "David's Paseo plugin",
   "media": [],
   "requirements": {
-    "paseo": ">=0.20.0"
+    "paseo": ">=0.20.3"
   }
 }

@@ -6,6 +6,8 @@ A Paseo plugin for Claude Code agents:
 - The cursor stays in the message input when you type or click an empty part of the app.
 - A pane's tab bar hides while it holds a single tab.
 - The Subagents pill shows only running subagents, and hides while none run.
+- Riso and Riso Night themes under Settings > Appearance.
+- An HTML file panel that lets pages load scripts and styles from CDNs.
 
 See [OVERVIEW.md](OVERVIEW.md).
 

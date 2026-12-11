@@ -1,4 +1,4 @@
-David's Paseo plugin lets you choose how each Claude Code agent signs in, and keeps the cursor in the message input. It joins three features: Claude sign-in per agent, a composer that keeps the cursor, and a tab bar that hides while a pane has one tab.
+David's Paseo plugin lets you choose how each Claude Code agent signs in, and keeps the cursor in the message input. It also hides the tab bar while a pane has one tab, adds the Riso themes, and opens HTML files with CDN scripts allowed.
 
 ## Claude sign-in per agent
 
@@ -43,3 +43,12 @@ Composer focus works on desktop and web only. On iOS and Android it does nothing
 While a pane holds one tab, its tab bar hides, so the conversation starts at the top. The bar comes back as soon as the pane has a second tab. Open a new tab with Cmd+T (Ctrl+T on Windows and Linux) or the Command Center.
 
 The tab bar hides on desktop and web only. On iOS and Android it stays.
+
+## Riso themes
+
+Adds two risograph themes under Settings > Appearance: Riso (navy ink on cream paper) and Riso Night (cream ink on navy paper). They change colours, corners, shadows and frames, and keep Paseo's default font.
+
+## HTML preview with CDNs
+
+Opens .html and .htm files in a file panel that lets the page load scripts and styles from CDNs.
+
