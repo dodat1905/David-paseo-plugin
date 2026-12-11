@@ -1,14 +1,4 @@
-David's Paseo plugin makes Claude Code shell commands easier to follow and lets you choose how each agent signs in. It joins three features: better shell commands, Claude sign-in per agent, and a composer that keeps the cursor.
-
-## Shell commands
-
-The Shell row wraps long commands and output, so you do not scroll sideways. An expanded row stops at 420 pixels and scrolls vertically. A command that Claude started in the background shows its live state on the row: running, done, failed or stopped.
-
-A Background pill in the composer of each Claude agent shows how many background commands are running. It shows only while at least one command runs. Press it to see the running and finished background commands of the session. Tap a command to see its full text, status, output size and the end of its output.
-
-The daemon side reads the Claude Code session transcript under `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) and the task output files that the transcript names. It reads only output files that the agent's own transcript names, and it sends nothing off the machine.
-
-Limits: the shell features work only for Claude agents. A background command shows as lost when its agent closes before the command reports an end.
+David's Paseo plugin lets you choose how each Claude Code agent signs in, and keeps the cursor in the message input. It joins two features: Claude sign-in per agent, and a composer that keeps the cursor.
 
 ## Claude sign-in per agent
 
